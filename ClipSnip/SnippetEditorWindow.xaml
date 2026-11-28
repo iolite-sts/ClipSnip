@@ -1,0 +1,95 @@
+<ui:FluentWindow x:Class="ClipSnip.SnippetEditorWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="定型文の編集 - ClipSnip"
+                 Width="760" Height="500"
+                 MinWidth="560" MinHeight="360"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="定型文の編集" />
+
+        <Grid Grid.Row="1" Margin="16,4,16,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：一覧 -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ListBox x:Name="SnippetList" Grid.Row="0" AllowDrop="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock Grid.Row="1" Margin="2,6,0,0" FontSize="12"
+                           Text="ドラッグで並び替えできます"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                    <ui:Button x:Name="AddButton" Content="追加" Icon="{ui:SymbolIcon Add20}"
+                               Appearance="Primary" Click="OnAddClicked" />
+                    <ui:Button x:Name="DeleteButton" Content="削除" Icon="{ui:SymbolIcon Delete20}"
+                               Margin="8,0,0,0" Click="OnDeleteClicked" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 右：選択中の定型文の編集 -->
+            <Grid x:Name="EditorPanel" Grid.Column="2"
+                  DataContext="{Binding SelectedItem, ElementName=SnippetList}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="タイトル（任意）" Margin="0,0,0,4"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ui:TextBox x:Name="TitleBox" Grid.Row="1"
+                            Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                            PlaceholderText="一覧に出す名前（空なら本文の1行目）" />
+
+                <TextBlock Grid.Row="2" Text="本文" Margin="0,12,0,4"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ui:TextBox x:Name="BodyBox" Grid.Row="3"
+                            Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}"
+                            AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                            VerticalContentAlignment="Top"
+                            VerticalScrollBarVisibility="Auto"
+                            PlaceholderText="貼り付ける内容" />
+
+                <TextBlock Grid.Row="4" Margin="2,6,0,0" FontSize="12"
+                           Text="変更は自動で保存されます"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            </Grid>
+
+            <!-- 何も選ばれていないとき -->
+            <TextBlock x:Name="NoSelectionText" Grid.Column="2"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                       Text="左の一覧から選ぶか、「追加」で新しく作成してください"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

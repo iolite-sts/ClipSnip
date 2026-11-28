@@ -1,0 +1,11 @@
+# ビルドの生成物
+bin/
+obj/
+publish/
+
+# Visual Studio などの個人設定
+.vs/
+*.user
+
+# 作業用メモ（PC固有の情報を含むため公開しない）
+進捗.md

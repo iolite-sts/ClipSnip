@@ -1,0 +1,78 @@
+<ui:FluentWindow x:Class="ClipSnip.SettingsWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="設定 - ClipSnip"
+                 Width="480" SizeToContent="Height"
+                 ResizeMode="NoResize"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round">
+    <StackPanel>
+        <ui:TitleBar Title="設定" ShowMaximize="False" ShowMinimize="False" />
+
+        <StackPanel Margin="20,4,20,20">
+
+            <!-- 呼び出しキー -->
+            <Border Padding="16,12" CornerRadius="6" Margin="0,0,0,12"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="クリップボードを開く（2回連続押し）" VerticalAlignment="Center" />
+                    <ComboBox x:Name="HistoryKeyBox" Grid.Row="0" Grid.Column="1" />
+
+                    <TextBlock Grid.Row="1" Text="定型文を開く（2回連続押し）" VerticalAlignment="Center" Margin="0,8,0,0" />
+                    <ComboBox x:Name="SnippetKeyBox" Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" />
+
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="同じキーを選ぶと、もう一方と入れ替わります。Alt はアプリによってメニューが反応することがあります。" />
+                </Grid>
+            </Border>
+
+            <!-- 判定時間 -->
+            <Border Padding="16,12" CornerRadius="6" Margin="0,0,0,12"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="2回連続押しの判定時間" VerticalAlignment="Center" />
+                        <TextBlock x:Name="IntervalText" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                    <Slider x:Name="IntervalSlider" Margin="0,8,0,0"
+                            Minimum="150" Maximum="600" TickFrequency="50"
+                            IsSnapToTickEnabled="True" TickPlacement="BottomRight" />
+                    <TextBlock Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="短いほど素早く押す必要があり、誤って開きにくくなります。" />
+                </StackPanel>
+            </Border>
+
+            <!-- 自動起動 -->
+            <Border Padding="16,12" CornerRadius="6"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <TextBlock Text="Windows の起動時に自動で起動する" VerticalAlignment="Center" />
+                    <ui:ToggleSwitch x:Name="AutoStartSwitch" HorizontalAlignment="Right" />
+                </Grid>
+            </Border>
+
+            <TextBlock Margin="2,12,0,0" FontSize="12"
+                       Text="変更はすぐに反映・保存されます"
+                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+        </StackPanel>
+    </StackPanel>
+</ui:FluentWindow>
