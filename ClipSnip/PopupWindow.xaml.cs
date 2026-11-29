@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using static ClipSnip.NativeMethods;
@@ -33,6 +34,15 @@ public partial class PopupWindow : FluentWindow
 
     /// <summary>Alt+数字で選ばれ、Alt が離されるのを待っている項目</summary>
     private object? _pendingChoice;
+
+    /// <summary>開く処理（表示〜前面化）の途中か。途中の非アクティブ化では閉じない</summary>
+    private bool _isOpening;
+
+    /// <summary>開く・閉じるたびに増やす番号。あとから動く処理が、古い表示に対するものかを見分ける</summary>
+    private int _openVersion;
+
+    /// <summary>今回の表示で、入力先の取り戻しを試したか（取り合いが続かないよう1回だけにする）</summary>
+    private bool _focusRestoreTried;
 
     /// <summary>ポップアップを開く直前に前面にあったウィンドウ（貼り付け先）</summary>
     public IntPtr PreviousForegroundWindow { get; private set; }
@@ -66,7 +76,7 @@ public partial class PopupWindow : FluentWindow
         _snippetView = new ListCollectionView(snippets.Items) { Filter = FilterSnippet };
         snippets.Items.CollectionChanged += (_, _) => UpdateEmptyState();
 
-        Deactivated += (_, _) => HidePopup();
+        Deactivated += OnDeactivated;
         PreviewKeyDown += OnPreviewKeyDown;
         PreviewKeyUp += OnPreviewKeyUp;
         SearchBox.TextChanged += (_, _) => RefreshList();
@@ -89,21 +99,114 @@ public partial class PopupWindow : FluentWindow
             return;
         }
 
-        SelectTab(tab);
-
-        if (!IsVisible)
+        int version = ++_openVersion;
+        _isOpening = true;
+        _focusRestoreTried = false;
+        try
         {
-            PreviousForegroundWindow = GetForegroundWindow();
-            _pendingChoice = null;
-            CancelAllDeleteConfirmations();
-            MoveNearCursor();
-            Show();
+            SelectTab(tab);
+
+            if (!IsVisible)
+            {
+                PreviousForegroundWindow = GetForegroundWindow();
+                _pendingChoice = null;
+                CancelAllDeleteConfirmations();
+                MoveNearCursor();
+                Show();
+            }
+
+            ForceActivate();
+            SearchBox.Text = string.Empty;
+            RefreshList();
+            Keyboard.Focus(SearchBox);
+        }
+        finally
+        {
+            // 前面化に伴って届く通知を処理し終えてから、開く処理を終える
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => FinishOpening(version));
+        }
+    }
+
+    /// <summary>開く処理を終える。前面や入力先を取れていなければ、1回だけ取り直す</summary>
+    private void FinishOpening(int version)
+    {
+        if (version != _openVersion)
+        {
+            return; // この間に閉じられたか、開き直された
+        }
+        if (IsVisible && (!IsActive || GetForegroundWindow() != new WindowInteropHelper(this).Handle))
+        {
+            RestoreFocusOnce();
+        }
+        if (IsVisible && SearchBox.IsKeyboardFocusWithin)
+        {
+            SetHiraganaInput();
+        }
+        _isOpening = false;
+    }
+
+    /// <summary>
+    /// 検索欄をひらがな入力にする。
+    /// ローマ字入力／かな入力の区別（Roman）は、ユーザーの設定を変えないよう今の値を引き継ぐ。
+    /// </summary>
+    private static void SetHiraganaInput()
+    {
+        var ime = InputMethod.Current;
+        ime.ImeState = InputMethodState.On;
+        var roman = ime.ImeConversionMode & ImeConversionModeValues.Roman;
+        ime.ImeConversionMode = ImeConversionModeValues.Native | ImeConversionModeValues.FullShape | roman;
+    }
+
+    /// <summary>
+    /// 非アクティブになったとき、別のウィンドウが本当に前面になっていれば閉じる。
+    /// 前面化のために入力をつないだ影響で、前面のまま非アクティブの通知だけが届くことがあるため、
+    /// 通知だけでは閉じない。
+    /// </summary>
+    private async void OnDeactivated(object? sender, EventArgs e)
+    {
+        if (_isOpening || !IsVisible)
+        {
+            return;
         }
 
+        int version = _openVersion;
+        var hwnd = new WindowInteropHelper(this).Handle;
+
+        // 切り替えの途中は前面のウィンドウが無い・まだ自分のままのことがあるため、少し待って確かめる
+        for (int attempt = 0; attempt < 10; attempt++)
+        {
+            await Task.Delay(20);
+            if (version != _openVersion || !IsVisible || IsActive)
+            {
+                return;
+            }
+            var foreground = GetForegroundWindow();
+            if (foreground != IntPtr.Zero && foreground != hwnd)
+            {
+                HidePopup();
+                return;
+            }
+        }
+
+        // 前面のままなのに入力を受け取れない状態なら、入力先を取り戻す
+        if (GetForegroundWindow() == hwnd)
+        {
+            RestoreFocusOnce();
+        }
+    }
+
+    private void RestoreFocusOnce()
+    {
+        if (_focusRestoreTried)
+        {
+            return;
+        }
+        _focusRestoreTried = true;
         ForceActivate();
-        SearchBox.Text = string.Empty;
-        RefreshList();
-        Keyboard.Focus(SearchBox);
+        if (IsVisible)
+        {
+            Keyboard.Focus(SearchBox);
+        }
     }
 
     /// <summary>画面上のクリック位置がポップアップの外なら閉じる</summary>
@@ -124,6 +227,8 @@ public partial class PopupWindow : FluentWindow
     {
         if (IsVisible)
         {
+            _openVersion++;
+            _isOpening = false;
             Hide();
         }
     }
@@ -468,6 +573,12 @@ public partial class PopupWindow : FluentWindow
     /// </summary>
     private void ForceActivate()
     {
+        // 閉じたウィンドウを前面にすると、見えないまま入力を奪ってしまう
+        if (!IsVisible)
+        {
+            return;
+        }
+
         var hwnd = new WindowInteropHelper(this).Handle;
         var foreground = GetForegroundWindow();
         uint foregroundThread = GetWindowThreadProcessId(foreground, out _);
@@ -486,12 +597,15 @@ public partial class PopupWindow : FluentWindow
 
         // それでも前面になれなかった場合：自分で入力を送ると前面化が許可されるため、
         // どのアプリでも使われない F24 キーを疑似的に押してから再試行する
-        if (GetForegroundWindow() != hwnd)
+        if (IsVisible && GetForegroundWindow() != hwnd)
         {
             keybd_event(VK_F24, 0, 0, UIntPtr.Zero);
             keybd_event(VK_F24, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
             SetForegroundWindow(hwnd);
         }
-        Activate();
+        if (IsVisible)
+        {
+            Activate();
+        }
     }
 }

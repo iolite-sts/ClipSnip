@@ -259,6 +259,7 @@
             <!-- 検索欄 -->
             <ui:TextBox x:Name="SearchBox" Grid.Row="1" Margin="0,8,6,10"
                         PlaceholderText="検索" Icon="{ui:SymbolIcon Search24}"
+                        InputMethod.PreferredImeState="On"
                         ClearButtonEnabled="True" />
 
             <!-- 一覧 -->
