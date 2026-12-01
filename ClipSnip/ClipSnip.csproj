@@ -9,6 +9,7 @@
     <!-- タスクトレイアイコン（NotifyIcon）のために使用 -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>ClipSnip.ico</ApplicationIcon>
     <!-- WFO0003 は WinForms アプリ向けの警告。本アプリは WPF なのでマニフェストでの DPI 設定が正しい -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
@@ -25,6 +26,11 @@
     <!-- WPF と名前が衝突しないよう、WinForms 系の暗黙 using は外す -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- タスクトレイでも exe と同じアイコンを使う -->
+    <Resource Include="ClipSnip.ico" />
   </ItemGroup>
 
   <ItemGroup>
